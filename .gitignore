@@ -1,0 +1,29 @@
+# Dependencies & build output
+node_modules/
+dist/
+bin/
+obj/
+*.tsbuildinfo
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# IDE / OS
+.idea/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Office lock files
+~$*
+
+# Logs
+*.log
+npm-debug.log*
