@@ -14,6 +14,10 @@ export default defineConfig({
     port: 8080,
     strictPort: true,
   },
+  build: {
+    // Phaser (~1.3 MB) is lazy-loaded with the /battle route only.
+    chunkSizeWarningLimit: 1500,
+  },
   preview: {
     port: 8080,
   },
