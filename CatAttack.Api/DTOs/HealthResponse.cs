@@ -1,3 +1,3 @@
 namespace CatAttack.Api.DTOs;
 
-public record HealthResponse(string Status);
+public record HealthResponse(string Status, string Database);
