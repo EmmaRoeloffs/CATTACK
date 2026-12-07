@@ -1,8 +1,121 @@
 # Cat Attack
 
-Browser-based turn-based RPG made for the Game Development elective.
+Browser-based turn-based RPG made for the Game Development elective. Players create an account, pick a Starter Cat, level it up and fight enemies and bosses in tactical turn-based battles.
 
-- `CatAttack.Api` — ASP.NET Core Web API (.NET 10)
-- `CatAttack.Web` — Vue 3 + TypeScript + Vite frontend
+The backend is authoritative for game state (damage, XP, coins, stat points, battle outcomes, purchases). The frontend only presents it.
 
-Full setup instructions follow once the tooling is in place.
+## Stack
+
+| Layer | Technology |
+|-------|------------|
+| Application UI | Vue 3, TypeScript, Vite, Vue Router, Pinia, Tailwind CSS 4 |
+| Game scenes | Phaser (all code in `CatAttack.Web/src/game/`) |
+| API | ASP.NET Core Web API (.NET 10, controllers) |
+| Persistence | Entity Framework Core 10, MariaDB 11.8 |
+| Infrastructure | Docker, Docker Compose, Nginx |
+
+## Project structure
+
+```text
+CatAttack.slnx
+CatAttack.Api/            ASP.NET Core Web API
+  Controllers/            HTTP endpoints (GET /api/health)
+  Data/                   CatAttackDbContext
+  DTOs/                   request/response shapes
+  Models/                 EF Core entities
+  Services/               game rules and business logic
+CatAttack.Web/            Vue 3 frontend
+  src/views/              routed pages: Home, Login, Dashboard, Battle
+  src/router/             Vue Router
+  src/stores/             Pinia stores
+  src/services/api.ts     the only place that talks to the API
+  src/types/              shared TypeScript types
+  src/game/               Phaser config, scenes, entities, animations
+docker-compose.yml        production-like stack
+docker-compose.dev.yml    development stack with hot reload
+.env.example              environment variable template
+```
+
+## Ports
+
+| Service | URL |
+|---------|-----|
+| Web | http://localhost:8080 |
+| API | http://localhost:5080 (health check: http://localhost:5080/api/health) |
+| MariaDB | internal only; dev stack exposes `127.0.0.1:3306` |
+
+## Environment configuration
+
+Copy the template and set real passwords. `.env` is git-ignored.
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Used by |
+|----------|---------|
+| `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD`, `MARIADB_ROOT_PASSWORD` | MariaDB container and the API connection string |
+| `VITE_API_BASE_URL` | API URL the browser calls (inlined at build time) |
+| `WEB_ORIGIN` | Origin the API allows through CORS (production-like stack) |
+
+The API reads its connection string from `ConnectionStrings__Default` and its CORS origins from `Cors:AllowedOrigins`. Development allows `http://localhost:8080`; production allows only what is configured.
+
+## Development startup (Docker)
+
+Requires Docker Desktop.
+
+```bash
+docker compose -f docker-compose.dev.yml up
+```
+
+- The API runs under `dotnet watch` and the web app under Vite with HMR. Both use your source through bind mounts.
+- `node_modules` and the API's `bin/obj` live in Docker volumes, so they never mix with host files.
+- File watching uses polling, so changes made on Windows are picked up.
+
+Stop with `Ctrl+C`. Add `-v` to `docker compose -f docker-compose.dev.yml down` to also wipe the dev database.
+
+## Production-like startup (Docker)
+
+```bash
+docker compose up --build
+```
+
+The API is published into an ASP.NET runtime image. The web app is built and served by Nginx, with SPA fallback, so direct links such as `/battle` work.
+
+## Manual startup (without Docker)
+
+Requires the .NET 10 SDK, Node 24 and a MariaDB instance. Start only the database container with `docker compose -f docker-compose.dev.yml up db`.
+
+API:
+
+```bash
+cd CatAttack.Api
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Port=3306;Database=catattack;User=catattack;Password=<your password>"
+dotnet run            # http://localhost:5080
+```
+
+Web:
+
+```bash
+cd CatAttack.Web
+npm install
+npm run dev           # http://localhost:8080
+```
+
+## Database migrations
+
+The EF Core CLI is pinned as a local tool:
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --project CatAttack.Api
+dotnet ef database update --project CatAttack.Api
+```
+
+## Build checks
+
+```bash
+dotnet build CatAttack.slnx
+cd CatAttack.Web && npm run build
+docker compose config
+```
