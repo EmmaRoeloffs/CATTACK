@@ -18,6 +18,8 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
     public DbSet<CatTypeSkill> CatTypeSkills => Set<CatTypeSkill>();
     public DbSet<Opponent> Opponents => Set<Opponent>();
     public DbSet<OpponentSkill> OpponentSkills => Set<OpponentSkill>();
+    public DbSet<Battle> Battles => Set<Battle>();
+    public DbSet<BattleAction> BattleActions => Set<BattleAction>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -76,6 +78,20 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
             opponentSkill.HasKey(os => new { os.OpponentId, os.Position });
             opponentSkill.HasOne(os => os.Opponent).WithMany(o => o.Skills).OnDelete(DeleteBehavior.Cascade);
             opponentSkill.HasOne(os => os.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Battle>(battle =>
+        {
+            // Battles belong to the cat, so they go when the cat goes. Opponents in use cannot be deleted.
+            battle.HasOne(b => b.Cat).WithMany().OnDelete(DeleteBehavior.Cascade);
+            battle.HasOne(b => b.Opponent).WithMany().OnDelete(DeleteBehavior.Restrict);
+            battle.HasIndex(b => new { b.CatId, b.Status });
+        });
+
+        modelBuilder.Entity<BattleAction>(action =>
+        {
+            action.HasOne(a => a.Battle).WithMany(b => b.Actions).OnDelete(DeleteBehavior.Cascade);
+            action.HasOne(a => a.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
