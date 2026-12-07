@@ -12,6 +12,8 @@ namespace CatAttack.Api.Data;
 public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<CatType> CatTypes => Set<CatType>();
+    public DbSet<Cat> Cats => Set<Cat>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -27,6 +29,21 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
             user.Property(u => u.PasswordHash).HasMaxLength(255);
             user.HasIndex(u => u.Username).IsUnique();
             user.HasIndex(u => u.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<CatType>(catType =>
+        {
+            catType.Property(t => t.Name).HasMaxLength(64);
+            catType.Property(t => t.Description).HasMaxLength(500);
+            catType.Property(t => t.ImagePath).HasMaxLength(255);
+        });
+
+        modelBuilder.Entity<Cat>(cat =>
+        {
+            cat.Property(c => c.Name).HasMaxLength(32);
+            // Deleting a user removes their cats. A cat type in use cannot be deleted.
+            cat.HasOne(c => c.User).WithMany(u => u.Cats).OnDelete(DeleteBehavior.Cascade);
+            cat.HasOne(c => c.CatType).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
