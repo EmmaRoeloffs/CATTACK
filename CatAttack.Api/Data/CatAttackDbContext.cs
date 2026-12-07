@@ -16,6 +16,8 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
     public DbSet<Cat> Cats => Set<Cat>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<CatTypeSkill> CatTypeSkills => Set<CatTypeSkill>();
+    public DbSet<Opponent> Opponents => Set<Opponent>();
+    public DbSet<OpponentSkill> OpponentSkills => Set<OpponentSkill>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -59,6 +61,21 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
             catTypeSkill.HasKey(cs => new { cs.CatTypeId, cs.SkillId });
             catTypeSkill.HasOne(cs => cs.CatType).WithMany(t => t.Skills).OnDelete(DeleteBehavior.Cascade);
             catTypeSkill.HasOne(cs => cs.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Opponent>(opponent =>
+        {
+            opponent.Property(o => o.Name).HasMaxLength(64);
+            opponent.Property(o => o.Description).HasMaxLength(500);
+            opponent.Property(o => o.ImagePath).HasMaxLength(255);
+            opponent.HasIndex(o => o.Stage).IsUnique();
+        });
+
+        modelBuilder.Entity<OpponentSkill>(opponentSkill =>
+        {
+            opponentSkill.HasKey(os => new { os.OpponentId, os.Position });
+            opponentSkill.HasOne(os => os.Opponent).WithMany(o => o.Skills).OnDelete(DeleteBehavior.Cascade);
+            opponentSkill.HasOne(os => os.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
