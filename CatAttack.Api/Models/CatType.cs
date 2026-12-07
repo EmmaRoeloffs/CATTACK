@@ -28,4 +28,6 @@ public class CatType
     public int BaseEnergy { get; set; }
 
     public string ImagePath { get; set; } = string.Empty;
+
+    public List<CatTypeSkill> Skills { get; set; } = [];
 }

@@ -14,6 +14,8 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
     public DbSet<User> Users => Set<User>();
     public DbSet<CatType> CatTypes => Set<CatType>();
     public DbSet<Cat> Cats => Set<Cat>();
+    public DbSet<Skill> Skills => Set<Skill>();
+    public DbSet<CatTypeSkill> CatTypeSkills => Set<CatTypeSkill>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -44,6 +46,19 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
             // Deleting a user removes their cats. A cat type in use cannot be deleted.
             cat.HasOne(c => c.User).WithMany(u => u.Cats).OnDelete(DeleteBehavior.Cascade);
             cat.HasOne(c => c.CatType).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Skill>(skill =>
+        {
+            skill.Property(s => s.Name).HasMaxLength(64);
+            skill.Property(s => s.Description).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<CatTypeSkill>(catTypeSkill =>
+        {
+            catTypeSkill.HasKey(cs => new { cs.CatTypeId, cs.SkillId });
+            catTypeSkill.HasOne(cs => cs.CatType).WithMany(t => t.Skills).OnDelete(DeleteBehavior.Cascade);
+            catTypeSkill.HasOne(cs => cs.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
