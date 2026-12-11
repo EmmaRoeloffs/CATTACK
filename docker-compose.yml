@@ -26,6 +26,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Default: Server=db;Port=3306;Database=${MARIADB_DATABASE};User=${MARIADB_USER};Password=${MARIADB_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?set in .env}
       Cors__AllowedOrigins__0: ${WEB_ORIGIN:-http://localhost:8080}
     ports:
       - "5080:8080"

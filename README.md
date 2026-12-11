@@ -19,7 +19,7 @@ The backend is authoritative for game state (damage, XP, coins, stat points, bat
 ```text
 CatAttack.slnx
 CatAttack.Api/            ASP.NET Core Web API
-  Controllers/            HTTP endpoints (GET /api/health)
+  Controllers/            HTTP endpoints (health, auth)
   Data/                   CatAttackDbContext
   DTOs/                   request/response shapes
   Models/                 EF Core entities
@@ -57,6 +57,7 @@ cp .env.example .env
 | `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD`, `MARIADB_ROOT_PASSWORD` | MariaDB container and the API connection string |
 | `VITE_API_BASE_URL` | API URL the browser calls (inlined at build time) |
 | `WEB_ORIGIN` | Origin the API allows through CORS (production-like stack) |
+| `JWT_KEY` | Secret that signs login tokens, at least 32 characters (`openssl rand -base64 48`) |
 
 The API reads its connection string from `ConnectionStrings__Default` and its CORS origins from `Cors:AllowedOrigins`. Development allows `http://localhost:8080`; production allows only what is configured.
 
@@ -91,6 +92,7 @@ API:
 ```bash
 cd CatAttack.Api
 dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Port=3306;Database=catattack;User=catattack;Password=<your password>"
+dotnet user-secrets set "Jwt:Key" "<at least 32 random characters>"
 dotnet run            # http://localhost:5080
 ```
 
@@ -101,6 +103,18 @@ cd CatAttack.Web
 npm install
 npm run dev           # http://localhost:8080
 ```
+
+## Authentication
+
+Players register and log in with a username and password. Both endpoints return a JWT that is valid for 24 hours. Send it as `Authorization: Bearer <token>` on protected endpoints. The API refuses to start without `Jwt:Key`.
+
+| Endpoint | Body | Returns |
+|----------|------|---------|
+| `POST /api/auth/register` | `{ username, email, password }` | `201` with `{ token, user }`, `409` if the username or email is taken |
+| `POST /api/auth/login` | `{ username, password }` | `200` with `{ token, user }`, `401` on wrong credentials |
+| `GET /api/auth/me` | none, requires a token | `200` with the current user |
+
+Usernames are 3 to 32 letters, digits or underscores. Passwords are at least 8 characters and are stored as PBKDF2 hashes.
 
 ## Database migrations
 
