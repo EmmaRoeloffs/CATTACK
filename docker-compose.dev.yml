@@ -57,6 +57,7 @@ services:
       - "8080:8080"
     volumes:
       - ./CatAttack.Web:/app
+      - ./Assets:/Assets:ro
       # Container-local node_modules (Linux binaries), never the host's.
       - web-node-modules:/app/node_modules
     depends_on:
