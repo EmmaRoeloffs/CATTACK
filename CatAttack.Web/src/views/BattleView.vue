@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { destroyGame, startGame } from '@/game'
+import { useAppStore } from '@/stores/app'
 
 const container = useTemplateRef<HTMLDivElement>('container')
+const app = useAppStore()
 
-onMounted(() => startGame(container.value!))
+onMounted(() => startGame(container.value!, app.soundMuted))
 onBeforeUnmount(destroyGame)
 </script>
 

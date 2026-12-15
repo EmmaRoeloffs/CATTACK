@@ -19,13 +19,14 @@ The backend is authoritative for game state (damage, XP, coins, stat points, bat
 ```text
 CatAttack.slnx
 CatAttack.Api/            ASP.NET Core Web API
-  Controllers/            HTTP endpoints (health, auth)
+  Controllers/            HTTP endpoints (health, auth, leaderboard)
   Data/                   CatAttackDbContext
   DTOs/                   request/response shapes
   Models/                 EF Core entities
   Services/               game rules and business logic
 CatAttack.Web/            Vue 3 frontend
-  src/views/              routed pages: Home, Login, Dashboard, Battle
+  src/layouts/            shared in-game navigation and content panel
+  src/views/              start screen, collection, and game pages
   src/router/             Vue Router
   src/stores/             Pinia stores
   src/services/api.ts     the only place that talks to the API
@@ -110,7 +111,7 @@ Players register and log in with a username and password. Both endpoints return 
 
 | Endpoint | Body | Returns |
 |----------|------|---------|
-| `POST /api/auth/register` | `{ username, email, password }` | `201` with `{ token, user }`, `409` if the username or email is taken |
+| `POST /api/auth/register` | `{ username, password }` | `201` with `{ token, user }`, `409` if the username is taken |
 | `POST /api/auth/login` | `{ username, password }` | `200` with `{ token, user }`, `401` on wrong credentials |
 | `GET /api/auth/me` | none, requires a token | `200` with the current user |
 
@@ -125,6 +126,16 @@ dotnet tool restore
 dotnet ef migrations add <Name> --project CatAttack.Api
 dotnet ef database update --project CatAttack.Api
 ```
+
+The start screen reads the top four players from `GET /api/leaderboard`. The `PlayerStats` database view counts wins, losses and XP from completed battles across all of a player's cats. Rank is ordered by wins, then XP and then player ID.
+
+To apply the migrations and add the four sample players to your development database, run the seeder with the same connection string and JWT configuration as the local API:
+
+```bash
+dotnet run --project CatAttack.Api -- --seed-leaderboard
+```
+
+The sample accounts have randomized passwords. Rerunning the seeder skips existing sample usernames.
 
 ## Build checks
 

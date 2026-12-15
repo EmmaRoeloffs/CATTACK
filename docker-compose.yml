@@ -37,6 +37,8 @@ services:
   web:
     build:
       context: ./CatAttack.Web
+      additional_contexts:
+        artwork: ./Assets
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5080}
     restart: unless-stopped

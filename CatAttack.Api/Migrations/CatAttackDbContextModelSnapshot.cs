@@ -325,6 +325,30 @@ namespace CatAttack.Api.Migrations
                     b.ToTable("OpponentSkills");
                 });
 
+            modelBuilder.Entity("CatAttack.Api.Models.PlayerStat", b =>
+                {
+                    b.Property<long>("Experience")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Losses")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<long>("Wins")
+                        .HasColumnType("bigint");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("PlayerStats", (string)null);
+                });
+
             modelBuilder.Entity("CatAttack.Api.Models.Skill", b =>
                 {
                     b.Property<int>("Id")
@@ -385,11 +409,6 @@ namespace CatAttack.Api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("varchar(255)");
-
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -404,9 +423,6 @@ namespace CatAttack.Api.Migrations
                         .HasColumnType("varchar(32)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("Email")
-                        .IsUnique();
 
                     b.HasIndex("Username")
                         .IsUnique();
