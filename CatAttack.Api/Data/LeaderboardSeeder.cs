@@ -17,10 +17,8 @@ public static class LeaderboardSeeder
             ("emmadepemma", 6, 3, 80),
             ("megatronyurp", 3, 1, 100),
         };
-        const string catTypeName = "Leaderboard Demo Cat";
         const int demoStage = -1;
-        var catType = await db.CatTypes.FirstOrDefaultAsync(type => type.Name == catTypeName)
-            ?? new CatType { Name = catTypeName };
+        var catType = await db.CatTypes.SingleAsync(type => type.Id == 1001);
         var opponent = await db.Opponents.SingleOrDefaultAsync(entry => entry.Stage == demoStage)
             ?? new Opponent { Name = "Leaderboard Demo Opponent", Stage = demoStage };
 
@@ -31,9 +29,14 @@ public static class LeaderboardSeeder
                 continue;
             }
 
-            var player = new User { Username = username };
+            var player = new User { Username = username, StarterCatTypeId = catType.Id };
             player.PasswordHash = passwordHasher.HashPassword(player, Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
-            var cat = new Cat { Name = "Demo Cat", User = player, CatType = catType };
+            var cat = new Cat
+            {
+                Name = catType.Name, User = player, CatType = catType,
+                Health = catType.BaseHealth, Attack = catType.BaseAttack,
+                Defense = catType.BaseDefense, Speed = catType.BaseSpeed, MaxEnergy = catType.BaseEnergy,
+            };
 
             var finishedAt = DateTime.UtcNow;
             for (var index = 0; index < wins + losses; index++)

@@ -15,6 +15,8 @@ public class User
 
     public int Coins { get; set; }
 
+    public int? StarterCatTypeId { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

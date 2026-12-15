@@ -75,5 +75,6 @@ public class AuthController(CatAttackDbContext db, IPasswordHasher<User> passwor
 
     private AuthResponse ToAuthResponse(User user) => new(tokenService.CreateToken(user), ToUserResponse(user));
 
-    private static UserResponse ToUserResponse(User user) => new(user.Id, user.Username, user.Coins);
+    private static UserResponse ToUserResponse(User user) =>
+        new(user.Id, user.Username, user.Coins, user.StarterCatTypeId is null);
 }

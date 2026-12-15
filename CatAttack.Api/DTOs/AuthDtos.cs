@@ -15,6 +15,6 @@ public record RegisterRequest(
 
 public record LoginRequest([Required] string Username, [Required] string Password);
 
-public record UserResponse(int Id, string Username, int Coins);
+public record UserResponse(int Id, string Username, int Coins, bool NeedsStarter);
 
 public record AuthResponse(string Token, UserResponse User);

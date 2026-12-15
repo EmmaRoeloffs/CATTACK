@@ -224,6 +224,50 @@ namespace CatAttack.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("CatTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1001,
+                            BaseAttack = 12,
+                            BaseDefense = 8,
+                            BaseEnergy = 30,
+                            BaseHealth = 100,
+                            BaseSpeed = 10,
+                            Description = "A cat who stands up for the less fortunate.",
+                            ImagePath = "Heros/Robin Cathood/Robin-cat-hero.png",
+                            IsStarter = true,
+                            Name = "Robin Cathood",
+                            Rarity = "Common"
+                        },
+                        new
+                        {
+                            Id = 1002,
+                            BaseAttack = 12,
+                            BaseDefense = 8,
+                            BaseEnergy = 30,
+                            BaseHealth = 100,
+                            BaseSpeed = 10,
+                            Description = "A pan-wielding cat with a closely guarded secret.",
+                            ImagePath = "Heros/Shotleg Leo/Shotleg-Cat_Hero.png",
+                            IsStarter = true,
+                            Name = "Shotleg Leo",
+                            Rarity = "Common"
+                        },
+                        new
+                        {
+                            Id = 1003,
+                            BaseAttack = 12,
+                            BaseDefense = 8,
+                            BaseEnergy = 30,
+                            BaseHealth = 100,
+                            BaseSpeed = 10,
+                            Description = "A strong cat who is always ready to flex.",
+                            ImagePath = "Heros/Purrtein Max/Purrtein_Cat_Hero.png",
+                            IsStarter = true,
+                            Name = "Purrtein Max",
+                            Rarity = "Common"
+                        });
                 });
 
             modelBuilder.Entity("CatAttack.Api.Models.CatTypeSkill", b =>
@@ -414,6 +458,9 @@ namespace CatAttack.Api.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 
+                    b.Property<int?>("StarterCatTypeId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -423,6 +470,8 @@ namespace CatAttack.Api.Migrations
                         .HasColumnType("varchar(32)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("StarterCatTypeId");
 
                     b.HasIndex("Username")
                         .IsUnique();
@@ -523,6 +572,14 @@ namespace CatAttack.Api.Migrations
                     b.Navigation("Opponent");
 
                     b.Navigation("Skill");
+                });
+
+            modelBuilder.Entity("CatAttack.Api.Models.User", b =>
+                {
+                    b.HasOne("CatAttack.Api.Models.CatType", null)
+                        .WithMany()
+                        .HasForeignKey("StarterCatTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CatAttack.Api.Models.Battle", b =>

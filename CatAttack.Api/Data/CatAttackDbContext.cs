@@ -34,6 +34,7 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
             user.Property(u => u.Username).HasMaxLength(32);
             user.Property(u => u.PasswordHash).HasMaxLength(255);
             user.HasIndex(u => u.Username).IsUnique();
+            user.HasOne<CatType>().WithMany().HasForeignKey(u => u.StarterCatTypeId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<CatType>(catType =>
@@ -41,6 +42,7 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
             catType.Property(t => t.Name).HasMaxLength(64);
             catType.Property(t => t.Description).HasMaxLength(500);
             catType.Property(t => t.ImagePath).HasMaxLength(255);
+            catType.HasData(StarterCatSeeder.CatTypes);
         });
 
         modelBuilder.Entity<Cat>(cat =>
