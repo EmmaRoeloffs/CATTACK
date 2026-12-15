@@ -46,7 +46,7 @@ async function submitAccount() {
       ? await api.login(username.value, password.value)
       : await api.register(username.value, password.value)
     sessionStorage.setItem('catattack.token', token)
-    await router.push({ name: 'dashboard' })
+    await router.push({ name: 'collection' })
   } catch (error) {
     if (loggingIn !== isLogin.value) return
 

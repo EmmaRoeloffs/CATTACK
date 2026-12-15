@@ -21,7 +21,7 @@ export default defineConfig({
     watch: { usePolling: process.env.VITE_USE_POLLING === 'true' },
   },
   build: {
-    // Phaser (~1.3 MB) is lazy-loaded with the /battle route only.
+    // Keep room for the Phaser bundle when the battle scene is enabled.
     chunkSizeWarningLimit: 1500,
   },
   preview: {

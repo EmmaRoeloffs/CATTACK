@@ -25,7 +25,8 @@ CatAttack.Api/            ASP.NET Core Web API
   Models/                 EF Core entities
   Services/               game rules and business logic
 CatAttack.Web/            Vue 3 frontend
-  src/views/              routed pages: Home, Login, Dashboard, Battle
+  src/layouts/            shared in-game navigation and content panel
+  src/views/              start screen, collection, and game pages
   src/router/             Vue Router
   src/stores/             Pinia stores
   src/services/api.ts     the only place that talks to the API
