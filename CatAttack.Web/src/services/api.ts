@@ -1,4 +1,4 @@
-import type { AuthResponse, HealthResponse, LeaderboardEntry, PlayerProfile } from '@/types/api'
+import type { AuthResponse, CatCharacter, HealthResponse, LeaderboardEntry, OwnedCat, PlayerProfile, StarterCat } from '@/types/api'
 
 // The only place the API base URL is defined. Set VITE_API_BASE_URL at build/dev time.
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5080'
@@ -25,6 +25,18 @@ export const api = {
   getLeaderboard: () => request<LeaderboardEntry[]>('/api/leaderboard'),
   getCurrentPlayer: (token: string) =>
     request<PlayerProfile>('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } }),
+  getStarterCats: (token: string) =>
+    request<StarterCat[]>('/api/cats/starters', { headers: { Authorization: `Bearer ${token}` } }),
+  getCollection: (token: string) =>
+    request<OwnedCat[]>('/api/cats', { headers: { Authorization: `Bearer ${token}` } }),
+  getCatCatalog: (token: string) =>
+    request<CatCharacter[]>('/api/cats/catalog', { headers: { Authorization: `Bearer ${token}` } }),
+  chooseStarter: (token: string, catTypeId: number) =>
+    request<OwnedCat>('/api/cats/starter', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ catTypeId }),
+    }),
   register: (username: string, password: string) =>
     request<AuthResponse>('/api/auth/register', {
       method: 'POST',

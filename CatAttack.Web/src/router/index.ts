@@ -13,6 +13,7 @@ const router = createRouter({
       component: () => import('@/layouts/GameLayout.vue'),
       beforeEnter: () => sessionStorage.getItem('catattack.token') ? true : { name: 'login' },
       children: [
+        { path: 'tutorial', name: 'tutorial', redirect: { name: 'collection' } },
         { path: 'collection', name: 'collection', component: () => import('@/views/CollectionView.vue') },
         { path: 'leaderboard', name: 'leaderboard', component: emptyGameView },
         { path: 'battle', name: 'battle', component: emptyGameView },

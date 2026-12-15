@@ -1,19 +1,25 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { mdiChevronDown, mdiCog, mdiVolumeHigh, mdiVolumeOff } from '@mdi/js'
 import '@fontsource/monocraft/latin-400.css'
 import forest from '@artwork/Background-image.png'
 import logo from '@artwork/CATTACK-logo.png'
 import lanterns from '@artwork/Header-lanterns-long.png'
+import StarterCatDialog from '@/components/StarterCatDialog.vue'
 import discordIcon from '@/assets/discord.svg'
 import { api, ApiError } from '@/services/api'
 import { useAppStore } from '@/stores/app'
+import type { PlayerProfile } from '@/types/api'
 
 const route = useRoute()
 const router = useRouter()
 const app = useAppStore()
-const playerName = ref('Loading player…')
+const player = ref<PlayerProfile>()
+const profileError = ref(false)
+const showStarterDialog = ref(false)
+const collectionVersion = ref(0)
+const playerName = computed(() => player.value?.username ?? (profileError.value ? 'Player unavailable' : 'Loading player…'))
 
 const gameLinks = [
   { route: 'leaderboard', label: 'Leaderboard' },
@@ -34,24 +40,40 @@ function logOut() {
   return router.replace({ name: 'login' })
 }
 
-onMounted(async () => {
+async function loadPlayer() {
   const token = sessionStorage.getItem('catattack.token')
   if (!token) {
     await logOut()
     return
   }
 
+  profileError.value = false
   try {
-    playerName.value = (await api.getCurrentPlayer(token)).username
+    player.value = await api.getCurrentPlayer(token)
   } catch (error) {
     if (error instanceof ApiError && error.status === 401 && sessionStorage.getItem('catattack.token') === token) {
       await logOut()
       return
     }
 
-    playerName.value = 'Player unavailable'
+    profileError.value = true
   }
+}
+
+onMounted(loadPlayer)
+
+watch(player, (profile) => {
+  showStarterDialog.value = profile?.needsStarter ?? false
 })
+
+async function starterSelected() {
+  await loadPlayer()
+  if (player.value && !player.value.needsStarter) {
+    showStarterDialog.value = false
+    collectionVersion.value++
+    await router.replace({ name: 'collection' })
+  }
+}
 </script>
 
 <template>
@@ -120,10 +142,18 @@ onMounted(async () => {
         </div>
 
         <main class="game-content">
-          <RouterView />
+          <div v-if="profileError" class="profile-status" role="alert">
+            Could not load your player profile.
+            <button type="button" @click="loadPlayer">Try again</button>
+          </div>
+          <p v-else-if="!player" class="profile-status" role="status">Loading player…</p>
+          <template v-else>
+            <RouterView :key="collectionVersion" />
+          </template>
         </main>
       </div>
     </div>
+    <StarterCatDialog v-if="showStarterDialog" @starter-selected="starterSelected" />
   </div>
 </template>
 
@@ -141,6 +171,15 @@ onMounted(async () => {
   color: var(--game-white);
   font-family: Monocraft, monospace;
   font-synthesis: none;
+}
+
+.profile-status {
+  text-align: center;
+}
+
+.profile-status button {
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 .game-frame {
@@ -347,6 +386,7 @@ onMounted(async () => {
   padding: clamp(6px, 1.1cqw, 16px) 0 clamp(18px, 3cqw, 42px);
 }
 
+
 @media (max-width: 640px) {
   .frame-grid {
     --art-top: 46px;
@@ -394,5 +434,6 @@ onMounted(async () => {
     justify-self: end;
     gap: 5px;
   }
+
 }
 </style>

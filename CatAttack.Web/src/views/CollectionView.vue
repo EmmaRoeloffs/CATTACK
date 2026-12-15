@@ -1,12 +1,31 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { mdiChevronDown, mdiMagnify } from '@mdi/js'
-import robin from '@artwork/Heros/Robin Cathood/Robin-cat-hero.png'
-import robinBackground from '@artwork/Heros/Robin Cathood/Robins-background.png'
+import { heroArtwork } from '@/assets/heroes'
+import { api } from '@/services/api'
+import type { OwnedCat } from '@/types/api'
 
-const cats = [{ name: 'Robin Cathood', level: 1, image: robin, background: robinBackground }]
+const cats = ref<OwnedCat[]>([])
 const search = ref('')
-const visibleCats = computed(() => cats.filter((cat) => cat.name.toLowerCase().includes(search.value.toLowerCase())))
+const loading = ref(true)
+const loadFailed = ref(false)
+const visibleCats = computed(() => cats.value
+  .filter((cat) => cat.name.toLowerCase().includes(search.value.toLowerCase()))
+  .map(cat => ({ ...cat, artwork: heroArtwork[cat.imagePath] })))
+
+async function loadCollection() {
+  loading.value = true
+  loadFailed.value = false
+  try {
+    cats.value = await api.getCollection(sessionStorage.getItem('catattack.token') ?? '')
+  } catch {
+    loadFailed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadCollection)
 </script>
 
 <template>
@@ -31,11 +50,16 @@ const visibleCats = computed(() => cats.filter((cat) => cat.name.toLowerCase().i
       <p class="capacity" :aria-label="`${cats.length} of 24 collection slots used`">{{ cats.length }}/24</p>
     </div>
 
-    <ul class="cat-grid" role="list">
-      <li v-for="cat in visibleCats" :key="cat.name" class="cat-card" :title="cat.name" aria-current="true">
-        <div class="cat-portrait" :style="{ backgroundImage: `url(${cat.background})` }">
-          <img :src="cat.image" :alt="cat.name" width="232" height="261" />
+    <p v-if="loading" class="no-cats" role="status">Loading your cats…</p>
+    <p v-else-if="loadFailed" class="no-cats" role="alert">
+      Could not load your collection. <button type="button" class="underline" @click="loadCollection">Try again</button>
+    </p>
+    <ul v-else class="cat-grid" role="list">
+      <li v-for="cat in visibleCats" :key="cat.id" class="cat-card" :title="cat.name">
+        <div v-if="cat.artwork" class="cat-portrait" :style="{ backgroundImage: `url(${cat.artwork.background})` }">
+          <img :src="cat.artwork.sprite" :alt="cat.name" />
         </div>
+        <p v-else>{{ cat.name }}</p>
         <p>Lv. {{ cat.level }}</p>
       </li>
       <li v-if="visibleCats.length === 0" class="no-cats" role="status">No cats found.</li>
@@ -144,10 +168,6 @@ const visibleCats = computed(() => cats.filter((cat) => cat.name.toLowerCase().i
   border: max(1px, calc(4 * var(--art-unit))) solid var(--game-border);
   background: var(--search-fill);
   text-align: center;
-}
-
-.cat-card[aria-current='true'] {
-  border-color: var(--game-gold);
 }
 
 .cat-portrait {

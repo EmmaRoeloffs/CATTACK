@@ -5,10 +5,33 @@ export interface HealthResponse {
 
 export interface AuthResponse {
   token: string
+  user: PlayerProfile
 }
 
 export interface PlayerProfile {
   username: string
+  needsStarter: boolean
+}
+
+export interface StarterCat {
+  id: number
+  name: string
+  description: string
+  imagePath: string
+}
+
+export interface OwnedCat {
+  id: number
+  name: string
+  level: number
+  imagePath: string
+}
+
+export interface CatCharacter {
+  id: number
+  name: string
+  imagePath: string
+  level: number | null
 }
 
 export interface LeaderboardEntry {
