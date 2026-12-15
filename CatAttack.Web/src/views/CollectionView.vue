@@ -1,23 +1,27 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { mdiChevronDown, mdiMagnify } from '@mdi/js'
-import { heroArtwork } from '@/assets/heroes'
+import CatPortrait from '@/components/CatPortrait.vue'
 import { api } from '@/services/api'
-import type { OwnedCat } from '@/types/api'
+import type { CatCharacter } from '@/types/api'
 
-const cats = ref<OwnedCat[]>([])
+const route = useRoute()
+const cats = ref<CatCharacter[]>([])
 const search = ref('')
 const loading = ref(true)
 const loadFailed = ref(false)
+const ownedCount = computed(() => cats.value.filter(cat => cat.level !== null).length)
 const visibleCats = computed(() => cats.value
+  .filter(cat => route.name !== 'owned' || cat.level !== null)
   .filter((cat) => cat.name.toLowerCase().includes(search.value.toLowerCase()))
-  .map(cat => ({ ...cat, artwork: heroArtwork[cat.imagePath] })))
+  .sort((a, b) => Number(b.level !== null) - Number(a.level !== null) || a.id - b.id))
 
 async function loadCollection() {
   loading.value = true
   loadFailed.value = false
   try {
-    cats.value = await api.getCollection(sessionStorage.getItem('catattack.token') ?? '')
+    cats.value = await api.getCatCatalog(sessionStorage.getItem('catattack.token') ?? '')
   } catch {
     loadFailed.value = true
   } finally {
@@ -47,7 +51,7 @@ onMounted(loadCollection)
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="mdiChevronDown" /></svg>
       </label>
 
-      <p class="capacity" :aria-label="`${cats.length} of 24 collection slots used`">{{ cats.length }}/24</p>
+      <p class="capacity" :aria-label="`${ownedCount} of 24 collection slots used`">{{ ownedCount }}/24</p>
     </div>
 
     <p v-if="loading" class="no-cats" role="status">Loading your cats…</p>
@@ -55,12 +59,9 @@ onMounted(loadCollection)
       Could not load your collection. <button type="button" class="underline" @click="loadCollection">Try again</button>
     </p>
     <ul v-else class="cat-grid" role="list">
-      <li v-for="cat in visibleCats" :key="cat.id" class="cat-card" :title="cat.name">
-        <div v-if="cat.artwork" class="cat-portrait" :style="{ backgroundImage: `url(${cat.artwork.background})` }">
-          <img :src="cat.artwork.sprite" :alt="cat.name" />
-        </div>
-        <p v-else>{{ cat.name }}</p>
-        <p>Lv. {{ cat.level }}</p>
+      <li v-for="cat in visibleCats" :key="cat.id" class="cat-card" :title="cat.name" :class="{ 'is-unowned': cat.level === null }">
+        <CatPortrait :name="cat.name" :image-path="cat.imagePath" />
+        <p>{{ cat.level === null ? 'Unowned' : `Lv. ${cat.level}` }}</p>
       </li>
       <li v-if="visibleCats.length === 0" class="no-cats" role="status">No cats found.</li>
     </ul>
@@ -170,20 +171,8 @@ onMounted(loadCollection)
   text-align: center;
 }
 
-.cat-portrait {
-  position: relative;
-  aspect-ratio: 5 / 4;
-  overflow: hidden;
-  background-position: center bottom;
-  background-size: cover;
-}
-
-.cat-portrait img {
-  position: absolute;
-  inset: -2.5% 0 auto;
-  width: 100%;
-  height: 105%;
-  object-fit: contain;
+.is-unowned {
+  color: var(--search-text);
 }
 
 .cat-card p {

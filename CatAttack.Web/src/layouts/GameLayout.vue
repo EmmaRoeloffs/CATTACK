@@ -30,7 +30,7 @@ const gameLinks = [
 
 const collectionLinks = [
   { route: 'collection', label: 'All' },
-  { route: 'upgrade', label: 'Upgrade' },
+  { route: 'owned', label: 'Owned' },
   { route: 'team', label: 'Set Team' },
   { route: 'skills', label: 'Skills' },
 ]
