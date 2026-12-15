@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { mdiChevronDown, mdiMagnify } from '@mdi/js'
-import robin from '@artwork/Heros/Robin-cathood/Robin-cat-hero.png'
-import robinBackground from '@artwork/Heros/Robin-cathood/Robins-background.png'
+import robin from '@artwork/Heros/Robin Cathood/Robin-cat-hero.png'
+import robinBackground from '@artwork/Heros/Robin Cathood/Robins-background.png'
 
 const cats = [{ name: 'Robin Cathood', level: 1, image: robin, background: robinBackground }]
 const search = ref('')
