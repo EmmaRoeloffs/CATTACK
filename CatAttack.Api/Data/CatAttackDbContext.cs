@@ -32,10 +32,8 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
         modelBuilder.Entity<User>(user =>
         {
             user.Property(u => u.Username).HasMaxLength(32);
-            user.Property(u => u.Email).HasMaxLength(255);
             user.Property(u => u.PasswordHash).HasMaxLength(255);
             user.HasIndex(u => u.Username).IsUnique();
-            user.HasIndex(u => u.Email).IsUnique();
         });
 
         modelBuilder.Entity<CatType>(catType =>

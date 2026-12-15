@@ -110,7 +110,7 @@ Players register and log in with a username and password. Both endpoints return 
 
 | Endpoint | Body | Returns |
 |----------|------|---------|
-| `POST /api/auth/register` | `{ username, email, password }` | `201` with `{ token, user }`, `409` if the username or email is taken |
+| `POST /api/auth/register` | `{ username, password }` | `201` with `{ token, user }`, `409` if the username is taken |
 | `POST /api/auth/login` | `{ username, password }` | `200` with `{ token, user }`, `401` on wrong credentials |
 | `GET /api/auth/me` | none, requires a token | `200` with the current user |
 
@@ -134,7 +134,7 @@ To apply the migrations and add the four sample players to your development data
 dotnet run --project CatAttack.Api -- --seed-leaderboard
 ```
 
-The sample accounts have randomized passwords. Rerunning the seeder skips existing sample usernames and emails.
+The sample accounts have randomized passwords. Rerunning the seeder skips existing sample usernames.
 
 ## Build checks
 

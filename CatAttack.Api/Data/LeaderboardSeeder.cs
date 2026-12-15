@@ -26,13 +26,12 @@ public static class LeaderboardSeeder
 
         foreach (var (username, wins, losses, xpPerWin) in players)
         {
-            var email = $"{username}@leaderboard.example";
-            if (await db.Users.AnyAsync(user => user.Username == username || user.Email == email))
+            if (await db.Users.AnyAsync(user => user.Username == username))
             {
                 continue;
             }
 
-            var player = new User { Username = username, Email = email };
+            var player = new User { Username = username };
             player.PasswordHash = passwordHasher.HashPassword(player, Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
             var cat = new Cat { Name = "Demo Cat", User = player, CatType = catType };
 

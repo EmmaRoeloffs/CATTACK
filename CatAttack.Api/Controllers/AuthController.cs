@@ -30,12 +30,7 @@ public class AuthController(CatAttackDbContext db, IPasswordHasher<User> passwor
             return Conflict(new ProblemDetails { Title = "Username is already taken." });
         }
 
-        if (await db.Users.AnyAsync(u => u.Email == request.Email, cancellationToken))
-        {
-            return Conflict(new ProblemDetails { Title = "Email is already registered." });
-        }
-
-        var user = new User { Username = request.Username, Email = request.Email };
+        var user = new User { Username = request.Username };
         user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
         db.Users.Add(user);
         await db.SaveChangesAsync(cancellationToken);
@@ -80,5 +75,5 @@ public class AuthController(CatAttackDbContext db, IPasswordHasher<User> passwor
 
     private AuthResponse ToAuthResponse(User user) => new(tokenService.CreateToken(user), ToUserResponse(user));
 
-    private static UserResponse ToUserResponse(User user) => new(user.Id, user.Username, user.Email, user.Coins);
+    private static UserResponse ToUserResponse(User user) => new(user.Id, user.Username, user.Coins);
 }
