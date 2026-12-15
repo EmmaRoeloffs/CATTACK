@@ -50,6 +50,20 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+if (args.Contains("--seed-leaderboard", StringComparer.Ordinal))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("The leaderboard seeder is available in Development only.");
+    }
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<CatAttackDbContext>();
+    await db.Database.MigrateAsync();
+    await LeaderboardSeeder.SeedAsync(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>());
+    return;
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

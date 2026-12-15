@@ -19,7 +19,7 @@ The backend is authoritative for game state (damage, XP, coins, stat points, bat
 ```text
 CatAttack.slnx
 CatAttack.Api/            ASP.NET Core Web API
-  Controllers/            HTTP endpoints (health, auth)
+  Controllers/            HTTP endpoints (health, auth, leaderboard)
   Data/                   CatAttackDbContext
   DTOs/                   request/response shapes
   Models/                 EF Core entities
@@ -125,6 +125,16 @@ dotnet tool restore
 dotnet ef migrations add <Name> --project CatAttack.Api
 dotnet ef database update --project CatAttack.Api
 ```
+
+The start screen reads the top four players from `GET /api/leaderboard`. The `PlayerStats` database view counts wins, losses and XP from completed battles across all of a player's cats. Rank is ordered by wins, then XP and then player ID.
+
+To apply the migrations and add the four sample players to your development database, run the seeder with the same connection string and JWT configuration as the local API:
+
+```bash
+dotnet run --project CatAttack.Api -- --seed-leaderboard
+```
+
+The sample accounts have randomized passwords. Rerunning the seeder skips existing sample usernames and emails.
 
 ## Build checks
 

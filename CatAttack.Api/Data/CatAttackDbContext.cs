@@ -20,6 +20,7 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
     public DbSet<OpponentSkill> OpponentSkills => Set<OpponentSkill>();
     public DbSet<Battle> Battles => Set<Battle>();
     public DbSet<BattleAction> BattleActions => Set<BattleAction>();
+    public DbSet<PlayerStat> PlayerStats => Set<PlayerStat>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -92,6 +93,13 @@ public class CatAttackDbContext(DbContextOptions<CatAttackDbContext> options) : 
         {
             action.HasOne(a => a.Battle).WithMany(b => b.Actions).OnDelete(DeleteBehavior.Cascade);
             action.HasOne(a => a.Skill).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PlayerStat>(stats =>
+        {
+            stats.HasNoKey();
+            stats.ToView("PlayerStats");
+            stats.Property(s => s.Username).HasMaxLength(32);
         });
     }
 }
