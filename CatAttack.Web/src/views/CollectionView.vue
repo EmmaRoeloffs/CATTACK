@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { mdiChevronDown, mdiMagnify } from '@mdi/js'
 import CatPortrait from '@/components/CatPortrait.vue'
+import CatDetails from '@/components/CatDetails.vue'
 import { api } from '@/services/api'
 import type { CatCharacter } from '@/types/api'
 
@@ -11,11 +12,17 @@ const cats = ref<CatCharacter[]>([])
 const search = ref('')
 const loading = ref(true)
 const loadFailed = ref(false)
+const selectedId = ref<number>()
 const ownedCount = computed(() => cats.value.filter(cat => cat.level !== null).length)
 const visibleCats = computed(() => cats.value
   .filter(cat => route.name !== 'owned' || cat.level !== null)
   .filter((cat) => cat.name.toLowerCase().includes(search.value.toLowerCase()))
   .sort((a, b) => Number(b.level !== null) - Number(a.level !== null) || a.id - b.id))
+const selectedCat = computed(() => visibleCats.value.find(cat => cat.id === selectedId.value))
+
+watch(visibleCats, (visible) => {
+  if (!visible.some(cat => cat.id === selectedId.value)) selectedId.value = undefined
+})
 
 async function loadCollection() {
   loading.value = true
@@ -58,13 +65,18 @@ onMounted(loadCollection)
     <p v-else-if="loadFailed" class="no-cats" role="alert">
       Could not load your collection. <button type="button" class="underline" @click="loadCollection">Try again</button>
     </p>
-    <ul v-else class="cat-grid" role="list">
-      <li v-for="cat in visibleCats" :key="cat.id" class="cat-card" :title="cat.name" :class="{ 'is-unowned': cat.level === null }">
-        <CatPortrait :name="cat.name" :image-path="cat.imagePath" />
-        <p>{{ cat.level === null ? 'Unowned' : `Lv. ${cat.level}` }}</p>
-      </li>
-      <li v-if="visibleCats.length === 0" class="no-cats" role="status">No cats found.</li>
-    </ul>
+    <div v-else class="collection-body">
+      <ul class="cat-grid" role="list">
+        <li v-for="cat in visibleCats" :key="cat.id" class="cat-card" :title="cat.name" :class="{ 'is-unowned': cat.level === null, 'is-selected': selectedCat?.id === cat.id }">
+          <button type="button" class="select-cat" :aria-label="`View ${cat.name}`" :aria-pressed="selectedCat?.id === cat.id" @click="selectedId = cat.id">
+            <CatPortrait :name="cat.name" :image-path="cat.imagePath" />
+            <p>{{ cat.level === null ? 'Unowned' : `Lv. ${cat.level}` }}</p>
+          </button>
+        </li>
+        <li v-if="visibleCats.length === 0" class="no-cats" role="status">No cats found.</li>
+      </ul>
+      <CatDetails v-if="selectedCat" :cat="selectedCat" />
+    </div>
   </section>
 </template>
 
@@ -156,11 +168,18 @@ onMounted(loadCollection)
   justify-items: center;
 }
 
+.collection-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(430px, 43%);
+  gap: clamp(12px, 1.8cqw, 28px);
+  align-items: start;
+}
+
 .cat-grid {
   display: grid;
-  width: min(100%, calc(1105 * var(--art-unit)));
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: calc(30 * var(--art-unit));
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.1cqw, 20px);
   margin-inline: auto;
 }
 
@@ -171,13 +190,28 @@ onMounted(loadCollection)
   text-align: center;
 }
 
+.select-cat {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+
+.is-selected {
+  border-color: var(--game-gold);
+}
+
+.select-cat:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+
 .is-unowned {
   color: var(--search-text);
 }
 
 .cat-card p {
   padding-block: 0.1em;
-  font-size: clamp(12px, 1.95cqw, 48px);
+  font-size: clamp(12px, 1.15cqw, 22px);
   line-height: 1.15;
 }
 
@@ -186,6 +220,12 @@ onMounted(loadCollection)
   padding-block: 8px;
   color: var(--search-text);
   font-size: clamp(12px, 1.62cqw, 40px);
+}
+
+@media (max-width: 1200px) {
+  .collection-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
@@ -212,6 +252,10 @@ onMounted(loadCollection)
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .collection-body {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
