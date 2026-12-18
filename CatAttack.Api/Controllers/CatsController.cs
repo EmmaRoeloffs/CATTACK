@@ -36,14 +36,28 @@ public class CatsController(CatAttackDbContext db) : ControllerBase
     public async Task<CatCharacterResponse[]> GetCatalog(CancellationToken cancellationToken)
     {
         var playerId = PlayerId;
-        return await db.CatTypes
+        var types = await db.CatTypes.AsNoTracking()
             .Where(type => type.ImagePath != "")
             .OrderBy(type => type.Id)
-            .Select(type => new CatCharacterResponse(
-                type.Id, type.Name, type.ImagePath,
-                db.Cats.Where(cat => cat.UserId == playerId && cat.CatTypeId == type.Id)
-                    .Select(cat => (int?)cat.Level).Max()))
             .ToArrayAsync(cancellationToken);
+        var owned = await db.Cats.AsNoTracking()
+            .Where(cat => cat.UserId == playerId)
+            .OrderByDescending(cat => cat.Level)
+            .ThenBy(cat => cat.Id)
+            .ToArrayAsync(cancellationToken);
+        var ownedByType = owned.GroupBy(cat => cat.CatTypeId)
+            .ToDictionary(group => group.Key, group => group.First());
+
+        return types.Select(type =>
+        {
+            ownedByType.TryGetValue(type.Id, out var cat);
+            return new CatCharacterResponse(
+                type.Id, type.Name, type.ImagePath, cat?.Level, type.Description,
+                new CatStatsResponse(
+                    cat?.Health ?? type.BaseHealth, cat?.Attack ?? type.BaseAttack,
+                    cat?.Defense ?? type.BaseDefense, cat?.Speed ?? type.BaseSpeed,
+                    cat?.MaxEnergy ?? type.BaseEnergy));
+        }).ToArray();
     }
 
     [HttpPost("starter")]

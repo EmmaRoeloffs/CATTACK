@@ -32,6 +32,14 @@ export interface CatCharacter {
   name: string
   imagePath: string
   level: number | null
+  description: string
+  stats: {
+    health: number
+    attack: number
+    defense: number
+    speed: number
+    energy: number
+  }
 }
 
 export interface LeaderboardEntry {
