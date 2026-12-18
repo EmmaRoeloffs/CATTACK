@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . ./
-COPY --from=artwork Background-image.png CATTACK-logo.png Header-lanterns-long.png Header-lanterns-without-extra-nav-items.png Memo_The_Guide.png /Assets/
+COPY --from=artwork Background-2.png CATTACK-logo.png Header-lanterns-long.png Header-lanterns-without-extra-nav-items.png Memo_The_Guide.png /Assets/
 COPY --from=artwork Heros/ /Assets/Heros/
 # Vite inlines VITE_* variables at build time.
 ARG VITE_API_BASE_URL=http://localhost:5080

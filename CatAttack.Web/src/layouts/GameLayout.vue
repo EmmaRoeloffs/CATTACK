@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { mdiChevronDown, mdiCog, mdiVolumeHigh, mdiVolumeOff } from '@mdi/js'
 import '@fontsource/monocraft/latin-400.css'
-import forest from '@artwork/Background-image.png'
+import forest from '@artwork/Background-2.png'
 import logo from '@artwork/CATTACK-logo.png'
 import lanterns from '@artwork/Header-lanterns-long.png'
 import StarterCatDialog from '@/components/StarterCatDialog.vue'
@@ -163,9 +163,9 @@ async function starterSelected() {
   --game-gold: #ffdc26;
   --game-white: #fff;
   --game-border: #7b5b43;
-  min-height: 100dvh;
+  min-height: 150dvh;
   background-color: #06185c;
-  background-position: center;
+  background-position: center top;
   background-size: cover;
   image-rendering: pixelated;
   color: var(--game-white);
@@ -194,7 +194,7 @@ async function starterSelected() {
   position: relative;
   isolation: isolate;
   display: grid;
-  min-height: 100dvh;
+  min-height: max(150dvh, 75cqw);
   grid-template-columns: minmax(0, 1fr) minmax(0, 74.4%) minmax(0, 1fr);
   grid-template-rows:
     calc(var(--art-top) + 145 * var(--art-unit)) calc(82 * var(--art-unit))
