@@ -1,262 +1,139 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { mdiChevronDown, mdiMagnify } from '@mdi/js'
-import CatPortrait from '@/components/CatPortrait.vue'
+import CollectionCatCard from '@/components/CollectionCatCard.vue'
 import CatDetails from '@/components/CatDetails.vue'
-import { api } from '@/services/api'
-import { getStoredToken } from '@/services/session'
+import { api, ApiError } from '@/services/api'
+import { useAuthStore } from '@/stores/auth'
+import { collectionCapacity, collectionKey, filterCollection, type OwnershipFilter } from '@/services/collection'
 import type { CatCharacter } from '@/types/api'
 
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 const cats = ref<CatCharacter[]>([])
 const search = ref('')
 const loading = ref(true)
 const loadFailed = ref(false)
-const selectedId = ref<number>()
-const ownedCount = computed(() => cats.value.filter(cat => cat.level !== null).length)
-const visibleCats = computed(() => cats.value
-  .filter(cat => route.name !== 'owned' || cat.level !== null)
-  .filter((cat) => cat.name.toLowerCase().includes(search.value.toLowerCase()))
-  .sort((a, b) => Number(b.level !== null) - Number(a.level !== null) || a.id - b.id))
-const selectedCat = computed(() => visibleCats.value.find(cat => cat.id === selectedId.value))
-
-watch(visibleCats, (visible) => {
-  if (!visible.some(cat => cat.id === selectedId.value)) selectedId.value = undefined
+const selectedCat = ref<CatCharacter>()
+const detailsDialog = ref<HTMLDialogElement>()
+const ownership = computed<OwnershipFilter>({
+  get: () => route.name === 'owned' || route.query.ownership === 'owned' ? 'owned' : route.query.ownership === 'unowned' ? 'unowned' : 'all',
+  set: value => { void router.replace({ name: 'collection', query: { ...route.query, ownership: value === 'all' ? undefined : value } }) },
 })
+const ownedCount = computed(() => cats.value.filter(cat => cat.level !== null).length)
+const visibleCats = computed(() => filterCollection(cats.value, search.value, ownership.value))
 
 async function loadCollection() {
+  const token = auth.token
+  if (!token) return
   loading.value = true
   loadFailed.value = false
-  try {
-    cats.value = await api.getCatCatalog(getStoredToken() ?? '')
-  } catch {
+  try { cats.value = await api.getCatCatalog(token) }
+  catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      auth.signOut()
+      await router.replace({ name: 'login' })
+      return
+    }
     loadFailed.value = true
-  } finally {
-    loading.value = false
-  }
+  } finally { loading.value = false }
 }
-
+function inspectCat(cat: CatCharacter) {
+  selectedCat.value = cat
+  detailsDialog.value?.showModal()
+}
+watch(() => route.fullPath, () => detailsDialog.value?.close())
 onMounted(loadCollection)
+onBeforeUnmount(() => detailsDialog.value?.close())
 </script>
 
 <template>
   <section class="collection" aria-labelledby="collection-title">
-    <h1 id="collection-title" class="sr-only">Collection</h1>
-
     <div class="collection-controls">
       <label class="cat-search">
         <span class="sr-only">Search cats</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="mdiMagnify" /></svg>
-        <input v-model.trim="search" type="search" placeholder="Search cats…" />
+        <input v-model="search" type="search" placeholder="Search cats…" autocomplete="off" />
       </label>
-
-      <label class="class-filter">
-        <span class="sr-only">Cat class</span>
-        <select>
-          <option>All Classes</option>
+      <label class="ownership-filter">
+        <span class="sr-only">Filter by ownership</span>
+        <select v-model="ownership">
+          <option value="all">All</option>
+          <option value="owned">Owned</option>
+          <option value="unowned">Unowned</option>
         </select>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="mdiChevronDown" /></svg>
       </label>
-
-      <p class="capacity" :aria-label="`${ownedCount} of 24 collection slots used`">{{ ownedCount }}/24</p>
+      <p class="capacity" :aria-label="loading || loadFailed ? 'Collection slots unavailable' : `${ownedCount} of ${collectionCapacity} collection slots used`">{{ loading || loadFailed ? '–' : ownedCount }}/{{ collectionCapacity }}</p>
     </div>
 
-    <p v-if="loading" class="no-cats" role="status">Loading your cats…</p>
-    <p v-else-if="loadFailed" class="no-cats" role="alert">
-      Could not load your collection. <button type="button" class="underline" @click="loadCollection">Try again</button>
-    </p>
-    <div v-else class="collection-body">
-      <ul class="cat-grid" role="list">
-        <li v-for="cat in visibleCats" :key="cat.id" class="cat-card" :title="cat.name" :class="{ 'is-unowned': cat.level === null, 'is-selected': selectedCat?.id === cat.id }">
-          <button type="button" class="select-cat" :aria-label="`View ${cat.name}`" :aria-pressed="selectedCat?.id === cat.id" @click="selectedId = cat.id">
-            <CatPortrait :name="cat.name" :image-path="cat.imagePath" />
-            <p>{{ cat.level === null ? 'Unowned' : `Lv. ${cat.level}` }}</p>
-          </button>
+    <h1 id="collection-title" class="section-title">Cat collection</h1>
+    <p v-if="loading" class="collection-status" role="status">Loading your cats…</p>
+    <p v-else-if="loadFailed" class="collection-status" role="alert">Could not load your collection. <button class="retry-button" type="button" @click="loadCollection">Try again</button></p>
+    <template v-else>
+      <p class="sr-only" role="status">{{ visibleCats.length }} {{ visibleCats.length === 1 ? 'cat' : 'cats' }} shown</p>
+      <ul v-if="visibleCats.length" class="cat-grid" role="list">
+        <li v-for="cat in visibleCats" :key="collectionKey(cat)">
+          <CollectionCatCard :cat="cat" @inspect="inspectCat" />
         </li>
-        <li v-if="visibleCats.length === 0" class="no-cats" role="status">No cats found.</li>
       </ul>
+      <div v-else class="collection-status" role="status">
+        <p>{{ search.trim() ? 'No cats match your search.' : ownership === 'owned' ? 'No owned cats yet.' : ownership === 'unowned' ? 'You have discovered every cat currently available!' : 'No cats are available yet.' }}</p>
+        <button v-if="search || ownership !== 'all'" class="retry-button" type="button" @click="search = ''; ownership = 'all'">Clear filters</button>
+      </div>
+    </template>
+    <dialog ref="detailsDialog" class="site-dialog cat-dialog" aria-label="Cat details">
       <CatDetails v-if="selectedCat" :cat="selectedCat" />
-    </div>
+      <form method="dialog"><button class="site-button">Close</button></form>
+    </dialog>
   </section>
 </template>
 
 <style scoped>
-.collection {
-  --search-fill: #202020;
-  --search-text: #d0d0dd;
-  width: 92%;
-  margin-inline: auto;
-}
-
+.collection { min-width: 0; padding-inline: 0.625rem; }
 .collection-controls {
   display: grid;
-  grid-template-columns: minmax(0, calc(390 * var(--art-unit))) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 16rem) minmax(0, 9.75rem) auto;
   align-items: center;
-  gap: clamp(6px, 2.8cqw, 32px);
-  margin-bottom: clamp(8px, 1.3cqw, 18px);
-  font-size: clamp(11px, 1.62cqw, 40px);
+  justify-content: end;
+  gap: 2.75rem;
+  margin-bottom: 1.375rem;
+  font-family: Monocraft, monospace;
+  font-size: 1.0625rem;
 }
-
-.cat-search,
-.class-filter,
-.capacity {
-  display: grid;
-  min-height: max(23px, calc(52 * var(--art-unit)));
-  align-items: center;
-  border: 1px solid #c1b1a7;
-  border-radius: 4px;
-  padding-inline: clamp(5px, 0.75cqw, 11px);
+.cat-search, .ownership-filter, .capacity { display: grid; min-height: 2.125rem; align-items: center; border: 0.125rem solid #b7aaa0; border-radius: 0.375rem; background: #151518; }
+.cat-search { grid-template-columns: auto minmax(0, 1fr); gap: 0.625rem; padding-inline: 0.5rem; }
+.cat-search input { width: 100%; min-width: 0; background: transparent; outline: none; }
+.cat-search input::placeholder { color: #f5f5f7; opacity: 1; }
+.cat-search:focus-within, .ownership-filter:focus-within { outline: 2px solid var(--gold); outline-offset: 3px; }
+.cat-search svg, .ownership-filter svg { width: 1.375rem; height: 1.375rem; fill: currentColor; }
+.ownership-filter { position: relative; }
+.ownership-filter select { appearance: none; width: 100%; min-width: 0; min-height: 1.875rem; padding: 0.125rem 2rem 0.125rem 0.75rem; background: transparent; text-align: center; text-transform: uppercase; cursor: pointer; outline: none; }
+.ownership-filter option { background: #151518; }
+.ownership-filter svg { position: absolute; right: 0.5rem; pointer-events: none; }
+.capacity { min-width: 4.75rem; padding-inline: 0.5rem; text-align: center; }
+.section-title { width: min(100%, 35.5rem); margin-bottom: 1.25rem; font-size: 1.125rem; }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, 6.75rem); gap: 1.5rem; align-items: stretch; }
+.cat-grid > li { display: flex; min-width: 0; }
+.cat-grid > li > * { width: 100%; }
+.collection-status { padding-block: 0.75rem; font-size: 0.75rem; line-height: 1.6; }
+.retry-button { margin-top: 0.5rem; color: var(--gold); text-decoration: underline; cursor: pointer; }
+.cat-dialog { width: min(44rem, calc(100% - 2rem)); }
+.cat-dialog form { display: flex; justify-content: end; margin-top: 1rem; }
+@media (max-width: 1100px) {
+  .collection { padding-inline: 0; }
+  .collection-controls { grid-template-columns: minmax(0, 1fr) minmax(7rem, 0.6fr) auto; gap: 1rem; font-size: 0.875rem; }
 }
-
-.cat-search {
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 5px;
-  border-color: var(--search-text);
-  background: var(--search-fill);
-  color: var(--search-text);
-}
-
-.cat-search input {
-  width: 100%;
-  min-width: 0;
-  outline: none;
-}
-
-.cat-search input::placeholder {
-  color: var(--search-text);
-  opacity: 1;
-}
-
-.cat-search:focus-within,
-.class-filter:focus-within {
-  border-color: var(--search-text);
-  background: #303038;
-  box-shadow: inset 0 -2px var(--search-text);
-}
-
-.cat-search svg,
-.class-filter svg {
-  width: 1.1em;
-  height: 1.1em;
-  fill: currentColor;
-}
-
-.class-filter {
-  position: relative;
-  grid-column: 3;
-  background: var(--game-panel);
-}
-
-.class-filter select {
-  appearance: none;
-  min-width: 0;
-  padding-right: 1.25em;
-  background: transparent;
-  color-scheme: dark;
-  cursor: pointer;
-  outline: none;
-}
-
-.class-filter svg {
-  position: absolute;
-  right: 4px;
-  pointer-events: none;
-}
-
-.capacity {
-  min-width: calc(112 * var(--art-unit));
-  justify-items: center;
-}
-
-.collection-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(430px, 43%);
-  gap: clamp(12px, 1.8cqw, 28px);
-  align-items: start;
-}
-
-.cat-grid {
-  display: grid;
-  width: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 1.1cqw, 20px);
-  margin-inline: auto;
-}
-
-.cat-card {
-  overflow: hidden;
-  border: max(1px, calc(4 * var(--art-unit))) solid var(--game-border);
-  background: var(--search-fill);
-  text-align: center;
-}
-
-.select-cat {
-  display: block;
-  width: 100%;
-  cursor: pointer;
-}
-
-.is-selected {
-  border-color: var(--game-gold);
-}
-
-.select-cat:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -3px;
-}
-
-.is-unowned {
-  color: var(--search-text);
-}
-
-.cat-card p {
-  padding-block: 0.1em;
-  font-size: clamp(12px, 1.15cqw, 22px);
-  line-height: 1.15;
-}
-
-.no-cats {
-  grid-column: 1 / -1;
-  padding-block: 8px;
-  color: var(--search-text);
-  font-size: clamp(12px, 1.62cqw, 40px);
-}
-
-@media (max-width: 1200px) {
-  .collection-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 640px) {
-  .collection {
-    width: calc(100% - 24px);
-  }
-
-  .collection-controls {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 6px;
-  }
-
-  .class-filter {
-    grid-column: 2;
-  }
-
-  .cat-search,
-  .class-filter,
-  .capacity {
-    min-height: 32px;
-  }
-
-  .cat-grid {
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .collection-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .collection-controls { grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; }
+  .cat-search { grid-column: 1 / -1; }
+  .cat-search input { font-size: 1rem; }
+  .cat-search, .ownership-filter, .capacity { min-height: 2.75rem; }
+  .ownership-filter select { min-height: 2.5rem; }
+  .section-title { font-size: 1.125rem; }
+  .cat-grid { grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); gap: 1rem; }
+  .collection-status { font-size: 0.875rem; }
 }
 </style>

@@ -149,6 +149,14 @@ dotnet run --project CatAttack.Api -- --seed-leaderboard
 
 The sample accounts have randomized passwords. Rerunning the seeder skips existing sample usernames.
 
+## Collection
+
+The collection uses reusable `CollectionCatCard` and `CatStatBars` components in a wrapping CSS grid. Search and All / Owned / Unowned filters work together; the ownership filter is kept in the URL. The slot counter counts owned instances independently of the current filter. Locked heroes show silhouettes, unknown names, and empty bars. Select an owned card to view its level, description, and exact stats.
+
+`GET /api/cats/catalog` returns each owned instance, including duplicates of a hero type, and one locked entry per unowned type. Its `id` remains the hero type ID; `ownedCatId` identifies a particular owned cat and is null for locked entries. Stats come from the server. Bar lengths use shared visual reference ranges, not gameplay limits.
+
+The welcome banner is enabled through route metadata on public pages. Authenticated game pages use the compact sticky header without the banner or the old collection subnavigation.
+
 ## Build checks
 
 ```bash
