@@ -2,11 +2,11 @@
 import { computed } from 'vue'
 import CatPortrait from '@/components/CatPortrait.vue'
 import type { CatCharacter } from '@/types/api'
-import health from '@artwork/Skills/Health-icon.png'
-import attack from '@artwork/Skills/ATK-icon.png'
-import defense from '@artwork/Skills/DEF-icon.png'
-import speed from '@artwork/Skills/Speed-icon.png'
-import energy from '@artwork/Skills/Mana-icon.png'
+import health from '@artwork/Icons/Health-icon.png'
+import attack from '@artwork/Icons/ATK-icon.png'
+import defense from '@artwork/Icons/DEF-icon.png'
+import speed from '@artwork/Icons/Speed-icon.png'
+import energy from '@artwork/Icons/Mana-icon.png'
 
 const props = defineProps<{ cat: CatCharacter }>()
 const stats = computed(() => [

@@ -5,6 +5,7 @@ import { mdiChevronDown, mdiMagnify } from '@mdi/js'
 import CatPortrait from '@/components/CatPortrait.vue'
 import CatDetails from '@/components/CatDetails.vue'
 import { api } from '@/services/api'
+import { getStoredToken } from '@/services/session'
 import type { CatCharacter } from '@/types/api'
 
 const route = useRoute()
@@ -28,7 +29,7 @@ async function loadCollection() {
   loading.value = true
   loadFailed.value = false
   try {
-    cats.value = await api.getCatCatalog(sessionStorage.getItem('catattack.token') ?? '')
+    cats.value = await api.getCatCatalog(getStoredToken() ?? '')
   } catch {
     loadFailed.value = true
   } finally {

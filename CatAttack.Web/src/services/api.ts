@@ -37,11 +37,11 @@ export const api = {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ catTypeId }),
     }),
-  register: (username: string, password: string) =>
+  register: (username: string, email: string, password: string) =>
     request<AuthResponse>('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, email, password }),
     }),
   login: (username: string, password: string) =>
     request<AuthResponse>('/api/auth/login', {
