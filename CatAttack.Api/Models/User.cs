@@ -9,7 +9,8 @@ public class User
     public int Id { get; set; }
 
     public string Username { get; set; } = string.Empty;
-
+    // Existing players can continue to log in by username without an address.
+    public string? Email { get; set; }
 
     public string PasswordHash { get; set; } = string.Empty;
 

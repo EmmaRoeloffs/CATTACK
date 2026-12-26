@@ -13,7 +13,7 @@ namespace CatAttack.Api.Controllers;
 /*
  * Account endpoints.
  * POST /api/auth/register creates a user and returns a JWT.
- * POST /api/auth/login checks username and password and returns a JWT.
+ * POST /api/auth/login checks username or email and password and returns a JWT.
  * GET  /api/auth/me returns the user that the bearer token belongs to.
  * Passwords are stored only as hashes from ASP.NET Core's PasswordHasher (PBKDF2).
  */
@@ -25,15 +25,26 @@ public class AuthController(CatAttackDbContext db, IPasswordHasher<User> passwor
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken cancellationToken)
     {
-        if (await db.Users.AnyAsync(u => u.Username == request.Username, cancellationToken))
+        var email = request.Email.Trim().ToLowerInvariant();
+        if (await db.Users.AnyAsync(u => u.Username == request.Username || u.Email == email, cancellationToken))
         {
-            return Conflict(new ProblemDetails { Title = "Username is already taken." });
+            return Conflict(new ProblemDetails { Title = "Username or email is already in use." });
         }
 
-        var user = new User { Username = request.Username };
+        var user = new User { Username = request.Username, Email = email };
         user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
         db.Users.Add(user);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // The unique indexes also protect two simultaneous registrations.
+            if (await db.Users.AnyAsync(u => u.Username == request.Username || u.Email == email, cancellationToken))
+                return Conflict(new ProblemDetails { Title = "Username or email is already in use." });
+            throw;
+        }
 
         return CreatedAtAction(nameof(Me), ToAuthResponse(user));
     }
@@ -41,7 +52,11 @@ public class AuthController(CatAttackDbContext db, IPasswordHasher<User> passwor
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
     {
-        var user = await db.Users.SingleOrDefaultAsync(u => u.Username == request.Username, cancellationToken);
+        var identifier = request.Username.Trim();
+        var email = identifier.ToLowerInvariant();
+        var user = identifier.Contains('@')
+            ? await db.Users.SingleOrDefaultAsync(u => u.Email == email, cancellationToken)
+            : await db.Users.SingleOrDefaultAsync(u => u.Username == identifier, cancellationToken);
         var result = user is null
             ? PasswordVerificationResult.Failed
             : passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);

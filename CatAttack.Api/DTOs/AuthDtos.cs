@@ -11,9 +11,11 @@ namespace CatAttack.Api.DTOs;
 public record RegisterRequest(
     [Required, StringLength(32, MinimumLength = 3), RegularExpression("^[A-Za-z0-9_]+$", ErrorMessage = "Username may only contain letters, digits and underscores.")]
     string Username,
-    [Required, StringLength(128, MinimumLength = 8)] string Password);
+    [Required, StringLength(128, MinimumLength = 8)] string Password,
+    [Required, EmailAddress, StringLength(255)] string Email);
 
-public record LoginRequest([Required] string Username, [Required] string Password);
+// Username also accepts an email address; preserve the existing request field for clients.
+public record LoginRequest([Required, StringLength(255)] string Username, [Required, StringLength(128)] string Password);
 
 public record UserResponse(int Id, string Username, int Coins, bool NeedsStarter);
 
