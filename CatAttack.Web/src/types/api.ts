@@ -29,6 +29,7 @@ export interface OwnedCat {
 
 export interface CatCharacter {
   id: number
+  ownedCatId: number | null
   name: string
   imagePath: string
   level: number | null

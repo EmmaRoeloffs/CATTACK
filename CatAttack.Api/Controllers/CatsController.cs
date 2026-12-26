@@ -45,20 +45,25 @@ public class CatsController(CatAttackDbContext db) : ControllerBase
             .OrderByDescending(cat => cat.Level)
             .ThenBy(cat => cat.Id)
             .ToArrayAsync(cancellationToken);
-        var ownedByType = owned.GroupBy(cat => cat.CatTypeId)
-            .ToDictionary(group => group.Key, group => group.First());
+        var ownedByType = owned.ToLookup(cat => cat.CatTypeId);
 
-        return types.Select(type =>
+        // Every owned instance gets a card. Types not owned yet get one locked entry.
+        return types.SelectMany(type =>
         {
-            ownedByType.TryGetValue(type.Id, out var cat);
-            return new CatCharacterResponse(
-                type.Id, type.Name, type.ImagePath, cat?.Level, type.Description,
-                new CatStatsResponse(
-                    cat?.Health ?? type.BaseHealth, cat?.Attack ?? type.BaseAttack,
-                    cat?.Defense ?? type.BaseDefense, cat?.Speed ?? type.BaseSpeed,
-                    cat?.MaxEnergy ?? type.BaseEnergy));
+            var matches = ownedByType[type.Id].ToArray();
+            return matches.Length == 0
+                ? [ToCatalogEntry(type, null)]
+                : matches.Select(cat => ToCatalogEntry(type, cat)).ToArray();
         }).ToArray();
     }
+
+    private static CatCharacterResponse ToCatalogEntry(CatType type, Cat? cat) => new(
+        type.Id, cat?.Name ?? type.Name, type.ImagePath, cat?.Level, type.Description,
+        new CatStatsResponse(
+            cat?.Health ?? type.BaseHealth, cat?.Attack ?? type.BaseAttack,
+            cat?.Defense ?? type.BaseDefense, cat?.Speed ?? type.BaseSpeed,
+            cat?.MaxEnergy ?? type.BaseEnergy),
+        cat?.Id);
 
     [HttpPost("starter")]
     public async Task<ActionResult<OwnedCatResponse>> ChooseStarter(ChooseStarterRequest request, CancellationToken cancellationToken)
