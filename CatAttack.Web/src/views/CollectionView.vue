@@ -100,7 +100,7 @@ onBeforeUnmount(() => detailsDialog.value?.close())
   justify-content: end;
   gap: 2.75rem;
   margin-bottom: 1.375rem;
-  font-family: Monocraft, monospace;
+  font-family: "Pixelify Sans", monospace;
   font-size: 1.0625rem;
 }
 .cat-search, .ownership-filter, .capacity { display: grid; min-height: 2.125rem; align-items: center; border: 0.125rem solid #b7aaa0; border-radius: 0.375rem; background: #151518; }

@@ -62,7 +62,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outsideMenu))
 .site-header > nav a:hover, .site-header > nav a.is-active { color: #fff3a8; }
 .site-header > nav a.is-active::after { position: absolute; content: ''; height: 0.1875rem; background: #ffe96b; inset: auto 0 -0.1875rem; }
 .player-dropdown { position: relative; min-width: 0; font-size: 0.6875rem; }
-summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; border: 0.125rem solid #b7aaa0; padding: 0.25rem 0.5rem; background: #171719; cursor: pointer; list-style: none; font-family: Monocraft, monospace; text-transform: uppercase; }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; border: 0.125rem solid #b7aaa0; padding: 0.25rem 0.5rem; background: #171719; cursor: pointer; list-style: none; font-family: "Pixelify Sans", monospace; text-transform: uppercase; }
 summary::-webkit-details-marker { display: none; }
 summary > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dropdown-arrow { width: 0; height: 0; border-inline: 0.375rem solid transparent; border-top: 0.375rem solid #ddd; }
