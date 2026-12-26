@@ -67,6 +67,13 @@ if (args.Contains("--seed-leaderboard", StringComparer.Ordinal))
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    
+    using var scope = app.Services.CreateScope();
+
+    var dbContext = scope.ServiceProvider
+        .GetRequiredService<CatAttackDbContext>();
+
+    await dbContext.Database.MigrateAsync();
 }
 
 app.UseCors();
